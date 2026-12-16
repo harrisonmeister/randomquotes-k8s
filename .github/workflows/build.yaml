@@ -133,28 +133,3 @@ jobs:
       - name: Inspect image
         run: |
           docker buildx imagetools inspect ${{ env.REGISTRY_IMAGE }}:${{ steps.meta.outputs.version }}          
-  gitops-update-repo:
-    needs: [determine-version, build-image, merge]
-    runs-on: ubuntu-latest
-    steps:
-      - name: Clone GitOps repo
-        uses: actions/checkout@v4
-        with:
-          repository: ${{ secrets.GIT_GITOPS_REPO }}
-          token: ${{ secrets.GIT_USER_TOKEN }}
-          ref: main
-          fetch-depth: 0
-      
-      - name: Bump image tag in dev overlay
-        run: |
-          cd randomquotes/overlays/dev
-          yq e -i '.images[0].newTag = "${{ needs.determine-version.outputs.VERSION }}"' kustomization.yaml
-
-      - name: Commit and push changes to GitOps repo
-        run: |
-          cd randomquotes
-          git config user.name "${{ secrets.GIT_USER_NAME }}"
-          git config user.email "${{ secrets.GIT_USER_EMAIL }}"
-          git add overlays/dev/kustomization.yaml
-          git commit -m "Auto-Promotion: ${{ needs.determine-version.outputs.COMMIT_MESSAGE}}"
-          git push origin main
